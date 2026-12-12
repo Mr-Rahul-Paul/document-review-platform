@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CategoryIcon } from "@/components/CategoryIcon";
 import { Spinner } from "@/components/Spinner";
-import { StatusBadge } from "@/components/StatusBadge";
 import { SubmissionReceipt } from "@/components/SubmissionReceipt";
-import { formatTime } from "@/lib/date";
 import {
   ApiError,
   buildSubmissionPayload,
@@ -17,7 +15,6 @@ import {
   validateFormFields,
   type DocumentCategory,
   type FormValidationErrors,
-  type SubmissionRecord,
   type SubmitResult,
 } from "@/lib/submissions";
 import { supabase } from "@/lib/supabase";
@@ -40,7 +37,6 @@ export function DocumentSubmissionForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [latestResult, setLatestResult] = useState<SubmitResult | null>(null);
-  const [sessionRecords, setSessionRecords] = useState<SubmissionRecord[]>([]);
 
   const titleInputRef = useRef<HTMLInputElement>(null);
   const firstCategoryRef = useRef<HTMLInputElement>(null);
@@ -53,7 +49,6 @@ export function DocumentSubmissionForm() {
     setFieldErrors({});
     setSubmitError(null);
     setLatestResult(null);
-    setSessionRecords([]);
     idempotencyKeyRef.current = createIdempotencyKey();
   }, []);
 
@@ -112,14 +107,6 @@ export function DocumentSubmissionForm() {
 
       const result = await submitDocument(payload, session.access_token);
       setLatestResult(result);
-
-      // Deduplicate by record ID so idempotent retries never add duplicate rows.
-      setSessionRecords((prev) => {
-        const withoutDuplicate = prev.filter(
-          (item) => item.id !== result.record.id,
-        );
-        return [result.record, ...withoutDuplicate];
-      });
 
       // Reset form and rotate idempotency key so a subsequent new submission is distinct.
       setTitle("");
@@ -365,44 +352,6 @@ export function DocumentSubmissionForm() {
           result={latestResult}
           onDismiss={() => setLatestResult(null)}
         />
-      )}
-
-      {sessionRecords.length > 0 && (
-        <section
-          aria-labelledby="recent-submissions-heading"
-          className="receipt-enter space-y-2.5"
-        >
-          <h2
-            id="recent-submissions-heading"
-            className="px-1 text-[13px] font-medium text-[#6B6E75]"
-          >
-            Submitted in this session
-          </h2>
-          <ul className="divide-y divide-[#EEEEEC] rounded-2xl border border-[#EAEAE6] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            {sessionRecords.map((record) => (
-              <li
-                key={record.id}
-                className="flex items-center justify-between gap-3 px-5 py-3.5"
-              >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="truncate text-[13.5px] font-medium text-[#111214]">
-                    {record.title}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#7A7D85]">
-                    <span>{record.category}</span>
-                    <span>
-                      {record.reference_number
-                        ? `Ref ${record.reference_number}`
-                        : "No reference number"}
-                    </span>
-                    <span>{formatTime(record.created_at)}</span>
-                  </div>
-                </div>
-                <StatusBadge status={record.status} />
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   );
