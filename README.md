@@ -25,3 +25,7 @@ The first time, it creates two settings files and asks you to paste in your Supa
 - **No duplicates:** if the internet drops and someone presses Submit again, only one record is saved. Tests prove this holds even when ten identical requests arrive at the same moment.
 - **Safe edits:** if someone changes the form after a failed attempt, the app notices instead of silently mixing the two versions.
 - **One command:** `make run` sets up the database and starts everything; `make test` runs the automated checks behind every point above.
+
+## AI tools
+
+Built with help from Claude Code and Google Antigravity. I reviewed every change myself and verified it with the automated test suite (`make test`) and manual checks in the browser.
