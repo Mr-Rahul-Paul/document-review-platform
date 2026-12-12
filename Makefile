@@ -1,4 +1,4 @@
-.PHONY: run migrate stop test env
+.PHONY: run migrate stop test test-e2e env
 
 # Build and start everything. Database migrations are applied first.
 run: env
@@ -12,9 +12,14 @@ migrate: env
 stop:
 	docker compose down
 
-# Run backend unit and integration tests.
+# Run backend tests (unit + integration) and frontend unit tests.
 test:
 	cd backend && .venv/bin/python -m pytest -v
+	cd frontend && npm test
+
+# Run browser end-to-end tests (starts the backend and frontend if they aren't running).
+test-e2e:
+	cd frontend && npx playwright test
 
 # First run: create the env files from the templates, and stop until they are filled in.
 env:
