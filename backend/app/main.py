@@ -1,13 +1,13 @@
 """FastAPI app: setup (CORS) and all API endpoints.
 
     GET  /health        is the backend running?
-    POST /submit        validate, decide the status, save
+    POST /submit        validate, decide the status, save (409 if a key is reused for different data)
     GET  /submissions   the logged-in user's submissions
 
 Each endpoint stays short; the real work lives in auth.py, rules.py and db.py.
 """
 
-from fastapi import Depends, FastAPI, Response
+from fastapi import Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import db
@@ -39,7 +39,15 @@ def submit(
     user: CurrentUser = Depends(get_current_user),  # no valid token gets a 401
 ):
     status = decide_status(submission)
-    saved, created = db.save_submission(user, submission, status)
+
+    try:
+        saved, created = db.save_submission(user, submission, status)
+    except db.KeyReusedWithDifferentData:
+        raise HTTPException(
+            status_code=409,
+            detail="This form was already submitted with different details. "
+            "Submit again to save it as a new submission.",
+        )
 
     if not created:
         response.status_code = 200  # same attempt sent again, not a new record

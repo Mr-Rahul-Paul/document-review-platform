@@ -20,3 +20,6 @@ TASK-*.md
 .agents/
 .claude/
 skills-lock.json
+
+# Supabase CLI cache
+supabase/.temp/

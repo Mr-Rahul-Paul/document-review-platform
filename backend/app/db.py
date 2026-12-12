@@ -17,18 +17,27 @@ TABLE = "submissions"
 UNIQUE_VIOLATION = "23505"
 
 
+class KeyReusedWithDifferentData(Exception):
+    """The idempotency key was already used for a submission with different data."""
+
+
 def save_submission(
     user: CurrentUser, submission: SubmissionRequest, status: Status
 ) -> tuple[dict, bool]:
     """Save a submission and return (row, created).
 
     If this idempotency key was already used, nothing new is saved:
-    the original row is returned with created=False.
+    the original row is returned with created=False. If the key was used for
+    different data, KeyReusedWithDifferentData is raised.
     """
     client = user_client(user.access_token)
 
     # user_id is not set here: the database fills it in from the token.
-    row = {**submission.model_dump(mode="json"), "status": status.value}
+    row = {
+        **submission.model_dump(mode="json"),
+        "status": status.value,
+        "request_hash": submission.content_hash(),
+    }
 
     try:
         result = client.table(TABLE).insert(row).execute()
@@ -47,7 +56,13 @@ def save_submission(
         .single()
         .execute()
     )
-    return result.data, False
+    original = result.data
+
+    # Same key but the data changed (e.g. the user edited the form after a timeout).
+    if original["request_hash"] != row["request_hash"]:
+        raise KeyReusedWithDifferentData()
+
+    return original, False
 
 
 def list_submissions(user: CurrentUser) -> list[dict]:

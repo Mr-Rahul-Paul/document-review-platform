@@ -1,5 +1,7 @@
 """The shapes of data going in and out of the API."""
 
+import hashlib
+import json
 from datetime import datetime
 from enum import Enum
 from uuid import UUID
@@ -45,6 +47,11 @@ class SubmissionRequest(BaseModel):
         if value is None:
             return None
         return value.strip() or None
+
+    def content_hash(self) -> str:
+        """Fingerprint of the form data (not the key), to spot a key reused for different data."""
+        content = self.model_dump(mode="json", exclude={"idempotency_key"})
+        return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
 
 
 class Submission(BaseModel):

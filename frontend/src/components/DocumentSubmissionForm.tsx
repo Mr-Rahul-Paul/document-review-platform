@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { SubmissionReceipt } from "@/components/SubmissionReceipt";
 import { formatTime } from "@/lib/date";
 import {
+  ApiError,
   buildSubmissionPayload,
   createIdempotencyKey,
   DOCUMENT_CATEGORIES,
@@ -128,7 +129,12 @@ export function DocumentSubmissionForm() {
       setFieldErrors({});
       idempotencyKeyRef.current = createIdempotencyKey();
     } catch (error) {
-      // Leave form fields and idempotencyKeyRef untouched so retrying reuses the same key.
+      // Keep the fields and the same key, so a retry is recognised as the same attempt.
+      // Except 409: the key was already used for different details (edited after a
+      // timeout), so a fresh key makes the next submit a new submission.
+      if (error instanceof ApiError && error.status === 409) {
+        idempotencyKeyRef.current = createIdempotencyKey();
+      }
       setSubmitError(getSubmissionErrorMessage(error));
     } finally {
       setIsSubmitting(false);

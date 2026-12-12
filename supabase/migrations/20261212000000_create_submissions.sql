@@ -18,6 +18,8 @@ create table public.submissions (
 
   -- One per submission attempt. Same key again = same attempt, not a new row.
   idempotency_key  uuid not null,
+  -- Fingerprint of the form data, to spot a key reused with different data.
+  request_hash     text not null,
   created_at       timestamptz not null default now(),
 
   unique (user_id, idempotency_key)

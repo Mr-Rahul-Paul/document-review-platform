@@ -1,11 +1,25 @@
 # Runs the backend and the frontend, each in its own container.
 # Settings come from the .env files, which are never copied into the images.
 services:
+  # Applies new database migrations, then exits. Already-applied ones are skipped.
+  migrate:
+    image: node:22-slim
+    working_dir: /work
+    volumes:
+      - ./supabase/migrations:/work/supabase/migrations:ro
+    env_file: ./backend/.env
+    environment:
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+    command: ["sh", "-c", "npx -y supabase@3.6.0 db push --remote=\"$$SUPABASE_DB_URL\" --yes"]
+
   backend:
     build: ./backend
     env_file: ./backend/.env
     ports:
       - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build: ./frontend

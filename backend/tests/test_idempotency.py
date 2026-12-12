@@ -65,3 +65,20 @@ def test_concurrent_same_key_creates_only_one_record(client, token_a):
     submissions = client.get("/submissions", headers=auth_headers(token_a)).json()
     matching_ids = [row["id"] for row in submissions if row["id"] == created_id]
     assert len(matching_ids) == 1
+
+
+def test_same_key_with_different_data_returns_409(client, token_a):
+    """Reusing a key for different details is rejected; the original record is unchanged."""
+    key = str(uuid4())
+    original_title = f"Before edit {uuid4()}"
+
+    first = submit(client, token_a, title=original_title, idempotency_key=key)
+    edited = submit(client, token_a, title=f"After edit {uuid4()}", idempotency_key=key)
+
+    assert first.status_code == 201
+    assert edited.status_code == 409
+
+    submissions = client.get("/submissions", headers=auth_headers(token_a)).json()
+    created = [row for row in submissions if row["id"] == first.json()["id"]]
+    assert len(created) == 1
+    assert created[0]["title"] == original_title
