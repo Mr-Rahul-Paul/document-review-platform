@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+
+# Local notes and AI tool files (not part of the submission)
+CONTEXT.md
+INSTRUCTIONS.md
+TASK-*.md
+*.docx
+.agents/
+.claude/
+skills-lock.json
