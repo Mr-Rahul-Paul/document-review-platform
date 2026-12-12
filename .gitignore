@@ -26,3 +26,6 @@ supabase/.temp/
 
 # Personal interview notes
 interview-prep.pdf
+
+# Assignment brief (not ours to publish)
+/AGENTS.md
